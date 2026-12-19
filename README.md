@@ -21,7 +21,9 @@ World Flipper (CN 1.4.54) 独立 **CDN 静态叠层 + 双端客户端分发 + DL
      DLC_NODE_TOKEN=<shared-secret>
             │ HTTPS + Authorization: Bearer <token>
             ▼
-startpoint-cn-cdn（edge Caddy）
+startpoint-cn-cdn（edge Caddy + studio）
+  ├─ /             → studio 编辑台（令牌登录，与主服 ADMIN_API_TOKEN 同值）
+  ├─ /api/*        → studio 编辑台后端（Bearer / 登录 Cookie 鉴权）
   ├─ /dlc-node/* → node-api（去掉前缀后转发，Bearer 鉴权）
   ├─ /patch/cn/* → overlay/ 优先，未命中回退只读 cn/
   └─ /clients/*  → 仅放行 *.apk / *.ipa
@@ -33,8 +35,8 @@ startpoint-cn-cdn（edge Caddy）
 startpoint-cn-cdn/
 ├── contracts/dlc-node-v1/   # 与主服共享的版本化接口契约（JSON Schema + 说明）
 ├── deploy/                  # .env.example、Compose、Dockerfile、systemd 与初始化/校验脚本
-│   ├── Dockerfile.node-api  # Node 22 + Python 3 的 node-api 镜像
-│   └── scripts/             # run_node_api.py、init_node.py、verify_baseline.py、docker_entrypoint.py
+│   ├── Dockerfile.node-api  # Node 22 + Python 3 + 构建好的 studio 前端镜像
+│   └── scripts/             # run_node_api.py、run_studio.py、init_node.py、verify_baseline.py、docker_entrypoint.py
 ├── edge/                    # 通用 Caddyfile 与 Caddy v2.6 / v2.11 叠层模板
 ├── engine/                  # Python DLC 编译与校验引擎（来源见 engine/UPSTREAM.md）
 └── node-api/                # 受鉴权 Control API（Python 标准库实现）
@@ -51,7 +53,8 @@ startpoint-cn-cdn/
 ├── patches/   # 版本化 DLC 补丁包（patches/<targetVersion>/patch-manifest.json）
 ├── overlay/   # node-api 晋升后的已校验 inner ZIP（由 edge/ 优先于 cn/ 分发）
 ├── releases/  # 供主服拉取的差量 ContentReleaseManifest 与对象包
-└── clients/   # 对外分发的 Android .apk / iOS .ipa 及可选 clients-manifest.json
+├── clients/   # 对外分发的 Android .apk / iOS .ipa 及可选 clients-manifest.json
+└── work/      # studio 草稿 work/studio-drafts/ 与交付输出 work/studio-deliveries/
 ```
 
 ## 三步部署（Docker Compose）
@@ -113,6 +116,17 @@ DLC_NODE_CLIENT_PROFILE=official
 ```
 
 重启一次主服后，`/api/dlc/status` 会完成握手校验，`/admin/` 的「DLC 中心」即可管理版本、校验与发布。
+
+### 4. CDN 域名上的 Mod 编辑台（令牌登录）
+
+`deploy/docker-compose.yml` 的 `studio` 服务会把 `engine/wf/studio` 后端和构建好的前端暴露到 CDN 域名的根路径：
+
+- `https://<cdn-domain>/`、`/assets/*`、`/api/*`、`/_studio-auth/*` 由令牌登录网关代理；
+- **不使用 HTTP Basic Auth**；在 `deploy/.env` 把 `STUDIO_ADMIN_TOKEN` 设置成与主服 `ADMIN_API_TOKEN` 相同的值；
+- 首次打开弹出令牌登录页，验证通过后保存在浏览器 `localStorage`（`adminApiToken`，与主服后台同款），并设置 HttpOnly/Cookie 让立绘等图片 GET 也能通过鉴权；
+- API 调用仍可用 `Authorization: Bearer <STUDIO_ADMIN_TOKEN>` 直接访问；未授权请求返回 `401`；
+- 写入请求继续经过 `wf.studio` 的 `X-WF-Studio-Token`、`Origin`、`Host` 和 `application/json` 防护；`STUDIO_ALLOWED_ORIGINS` 必须填 CDN 公网 Origin（如 `https://<cdn-domain>`）；
+- 草稿与交付输出持久化在 `<DATA_ROOT>/work/`（Compose 挂到 `/app/engine/work`）；原编辑台域名可保留作回滚，验证后再改为跳转。
 
 ## 接入已有 Caddy 站点（v2.6 / v2.11）
 

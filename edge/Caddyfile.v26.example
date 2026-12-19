@@ -1,9 +1,28 @@
 # Caddy v2.6.x template for CDN overlay + APK/IPA downloads + DLC node control API.
 # Replace placeholder domain before deploying. Keep existing legacy APK/IPA routes
 # (for example old /_wf_* download links) untouched when merging into a live site.
-# Note: Caddy v2.6.x uses `basicauth` (no underscore) if HTTP Basic Auth is ever needed.
+# Note: Caddy v2.6.x uses `basicauth` (no underscore) if HTTP Basic Auth is ever needed,
+# but the CDN-hosted Mod studio uses token login instead of Basic Auth.
 
 cdn.example.invalid {
+    # Mod studio editor: token-login gateway (no HTTP Basic Auth).
+    # Browser logs in with the same ADMIN_API_TOKEN value as the main server.
+    handle / {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /index.html {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /assets/* {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /api/* {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /_studio-auth/* {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+
     # DLC node control API: main server uses DLC_NODE_URL=https://<cdn-domain>/dlc-node.
     # The public prefix is stripped before forwarding to node-api (Bearer token enforced there).
     handle_path {$DLC_NODE_PUBLIC_PREFIX:/dlc-node}/* {

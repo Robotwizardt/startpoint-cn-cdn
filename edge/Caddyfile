@@ -3,6 +3,25 @@
 # domain (for example wfcdn.example.com) only when this container can own
 # ports 80/443 for automatic HTTPS. Behind an existing reverse proxy, keep :80.
 {$CDN_SITE_ADDRESS::80} {
+    # Mod studio editor: token-login gateway (no HTTP Basic Auth).
+    # The browser logs in with the same ADMIN_API_TOKEN value as the main server;
+    # the gateway proxies to wf.studio and keeps Origin/X-WF-Studio-Token checks.
+    handle / {
+        reverse_proxy {$STUDIO_UPSTREAM:studio:8792}
+    }
+    handle /index.html {
+        reverse_proxy {$STUDIO_UPSTREAM:studio:8792}
+    }
+    handle /assets/* {
+        reverse_proxy {$STUDIO_UPSTREAM:studio:8792}
+    }
+    handle /api/* {
+        reverse_proxy {$STUDIO_UPSTREAM:studio:8792}
+    }
+    handle /_studio-auth/* {
+        reverse_proxy {$STUDIO_UPSTREAM:studio:8792}
+    }
+
     # DLC node control API. The main server points DLC_NODE_URL at
     # https://<cdn-domain>/dlc-node and sends Authorization: Bearer <token>.
     handle_path {$DLC_NODE_PUBLIC_PREFIX:/dlc-node}/* {

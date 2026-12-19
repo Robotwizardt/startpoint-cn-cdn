@@ -1,5 +1,14 @@
 # syntax=docker/dockerfile:1
-# Self-contained node-api image: Node.js 22 for startpoint-cn content:sync + Python 3 for engine/node-api.
+# Build the Mod studio frontend (engine/studio) into a static dist folder.
+FROM node:22-bookworm-slim AS studio-build
+
+WORKDIR /studio
+COPY engine/studio/package.json engine/studio/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY engine/studio/ ./
+RUN npm run build
+
+# Self-contained image: Node.js 22 for startpoint-cn content:sync + Python 3 for engine/node-api + studio.
 FROM node:22-bookworm-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,12 +33,14 @@ COPY engine/requirements.txt /tmp/engine-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/engine-requirements.txt
 
 COPY . /app
+COPY --from=studio-build /studio/dist /app/engine/studio/dist
 RUN chmod +x \
     deploy/scripts/docker_entrypoint.py \
     deploy/scripts/init_node.py \
     deploy/scripts/run_node_api.py \
+    deploy/scripts/run_studio.py \
     deploy/scripts/verify_baseline.py
 
-EXPOSE 8790
+EXPOSE 8790 8792
 
 ENTRYPOINT ["python3", "deploy/scripts/docker_entrypoint.py"]
