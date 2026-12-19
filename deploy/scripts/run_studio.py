@@ -85,12 +85,25 @@ def _build_backend_command(
         if os.environ.get("STUDIO_SERVER_DIR", "").strip()
         else Path("/server"),
     ]
+    server_dir: Path | None = None
     for candidate in server_candidates:
         if candidate.is_dir() and (
             (candidate / "package.json").is_file() or (candidate / "src").is_dir()
         ):
-            cmd.extend(["--server-dir", str(candidate.resolve())])
+            server_dir = candidate.resolve()
             break
+    if server_dir is not None:
+        cmd.extend(["--server-dir", str(server_dir)])
+        manifest = server_dir / "assets" / "asset-patch" / "manifest.json"
+        if manifest.is_file():
+            cmd.extend([
+                "--manifest",
+                str(manifest),
+                "--zip-dir",
+                str(manifest.parent),
+                "--tip",
+                base_version,
+            ])
     if os.environ.get("STUDIO_PREWARM", "1").strip().lower() in {"0", "false", "no"}:
         cmd.append("--no-prewarm")
     return cmd
