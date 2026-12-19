@@ -1,0 +1,17 @@
+# Skeleton Compose definition for startpoint-cn-cdn (Phase 1 scaffold).
+# Step 2 will add the built node-api image, bootstrap/verify init job, and overlay edge config.
+
+services:
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/cn:/srv/wf-cdn/cn:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/patches:/srv/wf-cdn/patches:ro
+      - ../edge/Caddyfile.v211.example:/etc/caddy/Caddyfile:ro
+    profiles:
+      - edge
+
+  # node-api service will be enabled once node-api/ is implemented in Step 2.

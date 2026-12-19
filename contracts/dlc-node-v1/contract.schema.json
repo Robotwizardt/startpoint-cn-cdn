@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Robotwizardt/startpoint-cn-cdn/contracts/dlc-node-v1/contract.schema.json",
+  "title": "DLC Node API v1 Handshake & Release Envelope (Draft)",
+  "type": "object",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "healthResponse": {
+      "type": "object",
+      "required": [
+        "contractVersion",
+        "baseVersion",
+        "clientProfile",
+        "baselineReady",
+        "storeReady",
+        "latestDiskVersion",
+        "busy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contractVersion": { "const": "dlc-node-v1" },
+        "baseVersion": { "$ref": "#/$defs/semver" },
+        "clientProfile": { "const": "official" },
+        "baselineReady": { "type": "boolean" },
+        "storeReady": { "type": "boolean" },
+        "latestDiskVersion": { "$ref": "#/$defs/semver" },
+        "busy": { "type": "boolean" }
+      }
+    },
+    "releaseArtifact": {
+      "type": "object",
+      "required": ["targetVersion", "fromVersion", "bundleSha256", "bundleBytes", "edgeVerified"],
+      "additionalProperties": false,
+      "properties": {
+        "targetVersion": { "$ref": "#/$defs/semver" },
+        "fromVersion": { "$ref": "#/$defs/semver" },
+        "bundleSha256": { "$ref": "#/$defs/sha256" },
+        "bundleBytes": { "type": "integer", "minimum": 1 },
+        "edgeVerified": { "type": "boolean" }
+      }
+    }
+  }
+}

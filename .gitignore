@@ -1,0 +1,39 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local.json
+profiles/local.json
+profiles.json
+
+# External game assets and runtime state (never commit copyrighted assets)
+data-root/
+cn/
+store/
+patches/
+releases/
+work/
+export/
+voice_dump/
+*.orderedmap
+*.apk
+*.ipa
+*.jks
+*.keystore
+*.db
+*.sqlite
+*.sqlite3
+
+# Build, cache, and editor artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+build/
+tmp/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

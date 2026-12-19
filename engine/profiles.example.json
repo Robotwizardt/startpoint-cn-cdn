@@ -1,0 +1,16 @@
+{
+  "_comment": "旧 profiles.json 兼容格式；新用户请复制 profiles/example.json 为 profiles/local.json，参见 profiles/README.md。旧格式读取时会警告，与现代配置冲突时报错。旧格式相对路径以工具仓根为基准，active 或 WF_PROFILE 选择版本 ID。",
+  "_comment_standalone": "store=手机数据包 production/upload；server_dir=服务端仓根；cdn_dir=CDN 根(…/cn)。null 表示未配置，不自动选择其它仓库；需要服务端或发布时必须提供相应路径。规范环境变量为 WF_STORE / WF_SERVER / WF_CDN_DIR。",
+  "active": "cn",
+  "profiles": {
+    "cn": {
+      "label": "国服(雷霆)",
+      "store": "path/to/WorldFlipper/dummy/download/production/upload",
+      "cdndata": null,
+      "res_version": "1.4.54",
+      "fallback": null,
+      "cdn_dir": null,
+      "server_dir": null
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Image derivation and historical recipe processing.
+Pillow>=11,<13
+numpy>=2,<3
+PyYAML>=6,<7
+# Recipes and studio drafts are validated against schemas/*.schema.json.
+jsonschema>=4.18,<5

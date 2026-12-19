@@ -1,0 +1,13 @@
+NOTICE — startpoint-cn-cdn
+
+This repository is licensed under the GNU General Public License v3.0 or later
+(see LICENSE).
+
+Third-party / Upstream Attribution:
+- engine/ is a clean snapshot of startpoint-cn-mod-tools
+  (https://github.com/Robotwizardt/startpoint-cn-mod-tools, forked from
+  https://github.com/HULI-Delirium/startpoint-cn-mod-tools),
+  commit 981b04960b82a2f66192a242ae049c37e5e11e0a (GPL-3.0).
+
+No official game client binaries, game asset archives, private credentials,
+or deployment-specific secrets are included in this repository.

@@ -1,0 +1,16 @@
+[Unit]
+Description=World Flipper DLC Node Control API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/startpoint-cn-cdn
+EnvironmentFile=/opt/startpoint-cn-cdn/deploy/.env
+# Step 2 will replace this placeholder with the node-api entrypoint.
+ExecStart=/opt/startpoint-cn-cdn/.venv/bin/python -m wf --help
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

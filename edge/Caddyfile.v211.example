@@ -1,0 +1,26 @@
+# Caddy v2.11.x template for CDN + internal DLC node (replace placeholders before use)
+# Note: Caddy v2.11.4+ drops underscore request headers by default unless listed below.
+
+{
+    protocols h1 h2
+    servers {
+        expected_underscore_headers APP_VER RES_VER ASSET_SIZE DEVICE_NAME DEVICE_LANG LOGIN_TOKEN NO_ASSET_UPDATE SHORT_UDID ANDROID_ID
+    }
+}
+
+cdn.example.invalid {
+    handle_path /patch/cn/* {
+        # Step 2 will layer approved patches/<version>/archive-*-diff/*.zip ahead of cn/
+        root * /srv/wf-cdn/cn
+        file_server
+    }
+
+    handle {
+        respond 404
+    }
+}
+
+# Expose internal DLC control API only via private network / tunnel / strict IP allowlist.
+# dlc-node.internal.example.invalid {
+#     reverse_proxy 127.0.0.1:8790
+# }

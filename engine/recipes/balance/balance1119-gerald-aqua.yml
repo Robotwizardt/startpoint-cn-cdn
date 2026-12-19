@@ -1,0 +1,206 @@
+schema: wf-balance-recipe/1
+id: balance1119-gerald-aqua
+name: 水杰拉德 129989 能力数值调整（测试服）
+from_version: 1.4.356
+to_version: 1.4.357
+slug: gerald-aqua-nerf
+created_at: '2026-11-19'
+local_test_only: true
+experimental: false
+manual_version: m1-20261119
+capabilities: []
+input:
+  kind: manifest
+  tip: 1.4.356
+notes:
+- 来源 docs/mod/平衡/平衡调整汇总-20261115-待办.md 水杰拉德 129989 第 2~6 条（能力表 5 条）。
+- 第 1 条（上限突破材料 ★5 破星结晶）落在养成/进化表，另起一条边，不在本配方内。
+- 第 2 条（技能删「消除全体敌人 2 个强化效果」）由 action_skill 指向的 DSL 动作实现，不是能力表数值，另起一条边。
+- 本配方只改数值/效果种类，不改 custom_ability_string 文案（能力闸门拦整表，文案待单独一条边）。
+- 行号从 0 开始；能力多行叶按 CSV 行解析后再寻址。
+operations:
+- op: set_cells
+  character: '129989'
+  table: ability
+  key: '1299891'
+  row: 2
+  row_count: 4
+  note: '能力1：技能槽最大值 +25% → +10%（技能槽 +50%/+50% 不动）'
+  cells:
+  - {column: c51, old: '25000', new: '10000'}
+  - {column: c52, old: '25000', new: '10000'}
+- op: set_cells
+  character: '129989'
+  table: ability
+  key: '1299892'
+  row: 0
+  row_count: 2
+  note: '能力2：攻击力 +200% → +100%'
+  cells:
+  - {column: c51, old: '200000', new: '100000'}
+  - {column: c52, old: '200000', new: '100000'}
+- op: set_cells
+  character: '129989'
+  table: ability
+  key: '1299892'
+  row: 1
+  row_count: 2
+  note: '能力2：回复量(Ease治疗) +20% → +10%'
+  cells:
+  - {column: c51, old: '20000', new: '10000'}
+  - {column: c52, old: '20000', new: '10000'}
+- op: set_cells
+  character: '129989'
+  table: ability
+  key: '1299894'
+  row: 0
+  row_count: 1
+  note: '能力4：技能充能速度 +20% → +10%'
+  cells:
+  - {column: c51, old: '20000', new: '10000'}
+  - {column: c52, old: '20000', new: '10000'}
+- op: set_cells
+  character: '129989'
+  table: ability
+  key: '1299895'
+  row: 0
+  row_count: 2
+  note: '能力5：回复量 +30% → 攻击力 +100%（效果种类 195 EaseOfHeal → 32 AttackPoint）'
+  cells:
+  - {column: c47, old: '195', new: '32'}
+  - {column: c51, old: '30000', new: '100000'}
+  - {column: c52, old: '30000', new: '100000'}
+- op: delete_row
+  character: '129989'
+  table: ability
+  key: '1299893'
+  row: 0
+  row_count: 8
+  note: '能力3：删除「Fever 模式中赋予全体攻击力 +200%」整行（保留强化弹射伤害 +400%）'
+  cells:
+  - {column: c0, old: 'white_wolf_gerald_aqua_3', new: null}
+  - {column: c1, old: 'false', new: null}
+  - {column: c2, old: 'attack_common', new: null}
+  - {column: c3, old: '0', new: null}
+  - {column: c4, old: '', new: null}
+  - {column: c5, old: '1', new: null}
+  - {column: c6, old: '208', new: null}
+  - {column: c7, old: '', new: null}
+  - {column: c8, old: '', new: null}
+  - {column: c9, old: '600000', new: null}
+  - {column: c10, old: '600000', new: null}
+  - {column: c11, old: '', new: null}
+  - {column: c12, old: '', new: null}
+  - {column: c13, old: '0', new: null}
+  - {column: c14, old: '', new: null}
+  - {column: c15, old: '', new: null}
+  - {column: c16, old: '', new: null}
+  - {column: c17, old: '', new: null}
+  - {column: c18, old: '', new: null}
+  - {column: c19, old: '', new: null}
+  - {column: c20, old: '0', new: null}
+  - {column: c21, old: '', new: null}
+  - {column: c22, old: '', new: null}
+  - {column: c23, old: '', new: null}
+  - {column: c24, old: '', new: null}
+  - {column: c25, old: '', new: null}
+  - {column: c26, old: '', new: null}
+  - {column: c27, old: '', new: null}
+  - {column: c28, old: '', new: null}
+  - {column: c29, old: '', new: null}
+  - {column: c30, old: '', new: null}
+  - {column: c31, old: '', new: null}
+  - {column: c32, old: '', new: null}
+  - {column: c33, old: '', new: null}
+  - {column: c34, old: '', new: null}
+  - {column: c35, old: '', new: null}
+  - {column: c36, old: '', new: null}
+  - {column: c37, old: '', new: null}
+  - {column: c38, old: '', new: null}
+  - {column: c39, old: '', new: null}
+  - {column: c40, old: '', new: null}
+  - {column: c41, old: '', new: null}
+  - {column: c42, old: '', new: null}
+  - {column: c43, old: '', new: null}
+  - {column: c44, old: '', new: null}
+  - {column: c45, old: '', new: null}
+  - {column: c46, old: '', new: null}
+  - {column: c47, old: '', new: null}
+  - {column: c48, old: '', new: null}
+  - {column: c49, old: '', new: null}
+  - {column: c50, old: '', new: null}
+  - {column: c51, old: '', new: null}
+  - {column: c52, old: '', new: null}
+  - {column: c53, old: '', new: null}
+  - {column: c54, old: '', new: null}
+  - {column: c55, old: '', new: null}
+  - {column: c56, old: '', new: null}
+  - {column: c57, old: '', new: null}
+  - {column: c58, old: '', new: null}
+  - {column: c59, old: '', new: null}
+  - {column: c60, old: '', new: null}
+  - {column: c61, old: '', new: null}
+  - {column: c62, old: '', new: null}
+  - {column: c63, old: '', new: null}
+  - {column: c64, old: '', new: null}
+  - {column: c65, old: '', new: null}
+  - {column: c66, old: '', new: null}
+  - {column: c67, old: '', new: null}
+  - {column: c68, old: '', new: null}
+  - {column: c69, old: '', new: null}
+  - {column: c70, old: '', new: null}
+  - {column: c71, old: '', new: null}
+  - {column: c72, old: '', new: null}
+  - {column: c73, old: '', new: null}
+  - {column: c74, old: '', new: null}
+  - {column: c75, old: '', new: null}
+  - {column: c76, old: '', new: null}
+  - {column: c77, old: '', new: null}
+  - {column: c78, old: '', new: null}
+  - {column: c79, old: '', new: null}
+  - {column: c80, old: '', new: null}
+  - {column: c81, old: '', new: null}
+  - {column: c82, old: '', new: null}
+  - {column: c83, old: '', new: null}
+  - {column: c84, old: '', new: null}
+  - {column: c85, old: '(None)', new: null}
+  - {column: c86, old: '', new: null}
+  - {column: c87, old: '', new: null}
+  - {column: c88, old: '', new: null}
+  - {column: c89, old: '', new: null}
+  - {column: c90, old: '', new: null}
+  - {column: c91, old: '', new: null}
+  - {column: c92, old: '', new: null}
+  - {column: c93, old: '', new: null}
+  - {column: c94, old: '', new: null}
+  - {column: c95, old: '', new: null}
+  - {column: c96, old: '', new: null}
+  - {column: c97, old: '4', new: null}
+  - {column: c98, old: '', new: null}
+  - {column: c99, old: '', new: null}
+  - {column: c100, old: '', new: null}
+  - {column: c101, old: '', new: null}
+  - {column: c102, old: '', new: null}
+  - {column: c103, old: '', new: null}
+  - {column: c104, old: '', new: null}
+  - {column: c105, old: '', new: null}
+  - {column: c106, old: '', new: null}
+  - {column: c107, old: '', new: null}
+  - {column: c108, old: 'false', new: null}
+  - {column: c109, old: '0', new: null}
+  - {column: c110, old: '5', new: null}
+  - {column: c111, old: '(None)', new: null}
+  - {column: c112, old: '', new: null}
+  - {column: c113, old: '200000', new: null}
+  - {column: c114, old: '200000', new: null}
+  - {column: c115, old: '', new: null}
+  - {column: c116, old: '', new: null}
+  - {column: c117, old: '', new: null}
+  - {column: c118, old: '', new: null}
+  - {column: c119, old: '', new: null}
+  - {column: c120, old: '', new: null}
+  - {column: c121, old: '', new: null}
+  - {column: c122, old: '', new: null}
+  - {column: c123, old: '', new: null}
+  - {column: c124, old: '', new: null}
+  - {column: c125, old: '', new: null}
