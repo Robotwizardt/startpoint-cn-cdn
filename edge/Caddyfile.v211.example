@@ -1,5 +1,6 @@
-# Caddy v2.11.x template for CDN overlay + APK/IPA downloads + internal DLC node.
-# Replace placeholder domain and download prefix before deploying.
+# Caddy v2.11.x template for CDN overlay + APK/IPA downloads + DLC node control API.
+# Replace placeholder domain before deploying. Keep existing legacy APK/IPA routes
+# (for example old /_wf_* download links) untouched when merging into a live site.
 # Note: Caddy v2.11.4+ drops underscore request headers by default unless listed below.
 
 {
@@ -10,6 +11,12 @@
 }
 
 cdn.example.invalid {
+    # DLC node control API: main server uses DLC_NODE_URL=https://<cdn-domain>/dlc-node.
+    # The public prefix is stripped before forwarding to node-api (Bearer token enforced there).
+    handle_path {$DLC_NODE_PUBLIC_PREFIX:/dlc-node}/* {
+        reverse_proxy {$DLC_NODE_UPSTREAM:127.0.0.1:8790}
+    }
+
     # Official baseline (read-only) layered behind promoted DLC inner ZIPs in overlay/
     handle_path /patch/cn/* {
         @overlay {
@@ -29,7 +36,7 @@ cdn.example.invalid {
     }
 
     # Client package downloads (match CLIENTS_DOWNLOAD_PREFIX; expose only .apk / .ipa)
-    handle_path /clients/* {
+    handle_path {$CLIENTS_DOWNLOAD_PREFIX:/clients}/* {
         @allowed_pkg path *.apk *.ipa
         handle @allowed_pkg {
             root * /srv/wf-cdn/clients
@@ -42,8 +49,3 @@ cdn.example.invalid {
         respond 404
     }
 }
-
-# Expose internal DLC control API only via private network / tunnel / strict IP allowlist.
-# dlc-node.internal.example.invalid {
-#     reverse_proxy 127.0.0.1:8790
-# }

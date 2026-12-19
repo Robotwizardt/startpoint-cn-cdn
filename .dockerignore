@@ -1,0 +1,27 @@
+# Docker build context exclusions (official assets and runtime state never live in Git).
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/__pycache__
+**/*.pyc
+**/node_modules
+**/.pytest_cache
+**/.venv
+data-root/
+cn/
+store/
+patches/
+overlay/
+releases/
+clients/
+work/
+export/
+*.apk
+*.ipa
+*.jks
+*.keystore
+*.db
+*.sqlite
+*.sqlite3
+deploy/.empty/

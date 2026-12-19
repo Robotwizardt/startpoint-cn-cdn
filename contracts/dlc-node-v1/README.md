@@ -5,11 +5,12 @@
 ## 鉴权与网络边界
 
 - 所有 `/internal/v1/*` 接口要求 `Authorization: Bearer <DLC_NODE_TOKEN>`（恒时比对，缺 token 或少于 16 字符拒绝启动）。
-- 仅在私网、WireGuard/SSH 隧道或受限 HTTPS 反代后暴露。
+- 标准接入方式为**带内控制面 API**：由 CDN 边缘的 HTTPS 反向代理暴露路径前缀（默认 `/dlc-node`，剥离前缀后转发至 `node-api`），主服仅通过 `DLC_NODE_URL` + `DLC_NODE_TOKEN` 配置直连，无需 SSH、隧道或带外运维脚本。
+- 建议在反向代理层限制仅允许主服来源 IP 访问 `/dlc-node/*`，并始终使用 HTTPS。
 - 主服配置：
   - `ASSET_MODE=remote`
   - `CDN_BASE_URL=https://<cdn-host>/patch/cn`
-  - `DLC_NODE_URL=https://<dlc-node-host>`
+  - `DLC_NODE_URL=https://<cdn-host>/dlc-node`
   - `DLC_NODE_TOKEN=<shared-secret>`
   - `DLC_NODE_CLIENT_PROFILE=official`
 

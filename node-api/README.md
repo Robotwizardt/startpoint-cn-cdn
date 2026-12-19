@@ -17,7 +17,13 @@
 
 ## 启动与测试
 
+Docker Compose（推荐）：在 `deploy/` 下复制 `.env.example` 为 `.env`，然后 `docker compose up -d --build`。
+
+本机直接运行：
+
 ```bash
 python3 deploy/scripts/run_node_api.py
 python3 -m unittest discover -s node-api/tests -v
 ```
+
+对外暴露统一由 `edge/` Caddy 的 `/dlc-node/*` 反向代理完成（剥离前缀后转发到 `node-api`），`node-api` 自身只监听回环/私网地址。
