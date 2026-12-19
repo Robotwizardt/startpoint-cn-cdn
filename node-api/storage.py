@@ -402,6 +402,82 @@ class NodeStorage:
         os.replace(tmp, bundle_path)
         return sha256_bytes(raw), len(raw)
 
+    def publish_compiled_bundle(
+        self,
+        version: str,
+        release_bundle: dict[str, Any],
+        *,
+        patch_manifest_sha256: str,
+    ) -> dict[str, Any]:
+        parse_semver(version, "version")
+        manifest = release_bundle.get("manifest") if isinstance(release_bundle, dict) else None
+        objects = release_bundle.get("objects") if isinstance(release_bundle, dict) else None
+        if not isinstance(manifest, dict) or not isinstance(objects, dict):
+            raise StorageError("releaseBundle must include manifest and objects", "INVALID_BUNDLE")
+        if manifest.get("assetVersion") != version:
+            raise StorageError("releaseBundle manifest.assetVersion must match targetVersion", "INVALID_BUNDLE")
+        expected_digest = compute_release_digest(manifest)
+        if manifest.get("releaseDigest") != expected_digest:
+            raise StorageError("releaseBundle manifest.releaseDigest mismatch", "DIGEST_MISMATCH")
+        for digest, value in objects.items():
+            if not PREFIXED_SHA256_RE.match(digest) or sha256_object(value) != digest:
+                raise StorageError(f"releaseBundle object digest mismatch: {digest}", "DIGEST_MISMATCH")
+
+        with self._lock:
+            latest = self.latest_disk_version()
+            if compare_semver(version, latest) < 0:
+                raise StorageError(
+                    f"targetVersion {version} is lower than latest built patch {latest}",
+                    "VERSION_NOT_MONOTONIC",
+                    409,
+                )
+            if version != latest:
+                raise StorageError(
+                    f"patch {version} must be built before compiling (latest built is {latest})",
+                    "PATCH_NOT_BUILT",
+                    409,
+                )
+            patch_info = self.get_patch_manifest(version)
+            if patch_info["manifestSha256"] != patch_manifest_sha256:
+                raise StorageError("patch manifest changed during compile", "MANIFEST_CHANGED", 409)
+            patch_manifest = patch_info["manifest"]
+            if str(patch_manifest.get("compatibleClient", COMPATIBLE_CLIENT_DEFAULT)) != COMPATIBLE_CLIENT_DEFAULT:
+                raise StorageError(
+                    f"compatibleClient must be '{COMPATIBLE_CLIENT_DEFAULT}' for unmodified CN clients",
+                    "UNSUPPORTED_CLIENT",
+                    400,
+                )
+            bundle_path = self._release_bundle_path(version)
+            if patch_info["hasReleaseBundle"] or bundle_path.exists() or bundle_path.is_symlink():
+                raise StorageError(
+                    f"release bundle already exists for {version}; versions are immutable",
+                    "RELEASE_BUNDLE_EXISTS",
+                    409,
+                )
+            bundle_sha, bundle_bytes = self._write_release_bundle(version, release_bundle)
+            edge_ok, edge_note = self._verify_edge(version, patch_manifest)
+            if not edge_ok:
+                try:
+                    if bundle_path.is_file() and not bundle_path.is_symlink():
+                        bundle_path.unlink()
+                    bundle_path.parent.rmdir()
+                except OSError:
+                    pass
+                raise StorageError(f"edge verification failed: {edge_note}", "EDGE_VERIFICATION_FAILED", 502)
+            return {
+                "targetVersion": version,
+                "fromVersion": str(patch_manifest.get("baseVersion") or self.config.base_version),
+                "compatibleClient": COMPATIBLE_CLIENT_DEFAULT,
+                "manifestSha256": patch_info["manifestSha256"],
+                "releaseDigest": expected_digest,
+                "bundleSha256": bundle_sha,
+                "bundleBytes": bundle_bytes,
+                "objectCount": len(objects),
+                "edgeVerified": edge_ok,
+                "edgeNote": edge_note,
+                "hasReleaseBundle": True,
+            }
+
     def _verify_edge(self, target_version: str, manifest: dict[str, Any]) -> tuple[bool, str | None]:
         if self._edge_verifier is not None:
             ok, note = self._edge_verifier(target_version, manifest)
