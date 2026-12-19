@@ -1,4 +1,5 @@
-# Caddy v2.11.x template for CDN + internal DLC node (replace placeholders before use)
+# Caddy v2.11.x template for CDN overlay + APK/IPA downloads + internal DLC node.
+# Replace placeholder domain and download prefix before deploying.
 # Note: Caddy v2.11.4+ drops underscore request headers by default unless listed below.
 
 {
@@ -9,10 +10,32 @@
 }
 
 cdn.example.invalid {
+    # Official baseline (read-only) layered behind promoted DLC inner ZIPs in overlay/
     handle_path /patch/cn/* {
-        # Step 2 will layer approved patches/<version>/archive-*-diff/*.zip ahead of cn/
-        root * /srv/wf-cdn/cn
-        file_server
+        @overlay {
+            file {
+                root /srv/wf-cdn/overlay
+                try_files {path}
+            }
+        }
+        handle @overlay {
+            root * /srv/wf-cdn/overlay
+            file_server
+        }
+        handle {
+            root * /srv/wf-cdn/cn
+            file_server
+        }
+    }
+
+    # Client package downloads (match CLIENTS_DOWNLOAD_PREFIX; expose only .apk / .ipa)
+    handle_path /clients/* {
+        @allowed_pkg path *.apk *.ipa
+        handle @allowed_pkg {
+            root * /srv/wf-cdn/clients
+            file_server
+        }
+        respond 404
     }
 
     handle {

@@ -11,7 +11,9 @@ data-root/
 cn/
 store/
 patches/
+overlay/
 releases/
+clients/
 work/
 export/
 voice_dump/
