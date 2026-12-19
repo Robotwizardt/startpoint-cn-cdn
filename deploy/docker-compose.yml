@@ -1,5 +1,5 @@
-# Skeleton Compose definition for startpoint-cn-cdn (Phase 1 scaffold).
-# Step 2 will add the built node-api image, bootstrap/verify init job, and overlay edge config.
+# Compose definition for startpoint-cn-cdn (edge static CDN + internal DLC node-api).
+# Official game assets and APK/IPA packages live under ${WF_CDN_DATA_ROOT} outside Git.
 
 services:
   edge:
@@ -9,9 +9,27 @@ services:
       - "127.0.0.1:18080:80"
     volumes:
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/cn:/srv/wf-cdn/cn:ro
-      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/patches:/srv/wf-cdn/patches:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/overlay:/srv/wf-cdn/overlay:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/clients:/srv/wf-cdn/clients:ro
       - ../edge/Caddyfile.v211.example:/etc/caddy/Caddyfile:ro
-    profiles:
-      - edge
 
-  # node-api service will be enabled once node-api/ is implemented in Step 2.
+  node-api:
+    image: python:3.12-slim
+    restart: unless-stopped
+    working_dir: /app
+    command: ["python3", "deploy/scripts/run_node_api.py"]
+    env_file:
+      - .env
+    environment:
+      WF_CDN_DATA_ROOT: /data
+      DLC_NODE_LISTEN_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:8790:8790"
+    volumes:
+      - ..:/app:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/cn:/data/cn:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/store:/data/store
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/patches:/data/patches
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/overlay:/data/overlay
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/releases:/data/releases
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/clients:/data/clients:ro

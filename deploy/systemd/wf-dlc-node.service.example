@@ -7,8 +7,7 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=/opt/startpoint-cn-cdn
 EnvironmentFile=/opt/startpoint-cn-cdn/deploy/.env
-# Step 2 will replace this placeholder with the node-api entrypoint.
-ExecStart=/opt/startpoint-cn-cdn/.venv/bin/python -m wf --help
+ExecStart=/opt/startpoint-cn-cdn/.venv/bin/python deploy/scripts/run_node_api.py
 Restart=on-failure
 RestartSec=5
 
