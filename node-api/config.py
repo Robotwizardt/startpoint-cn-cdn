@@ -50,6 +50,8 @@ class NodeConfig:
     verify_edge_on_publish: bool = False
     allow_short_token_for_tests: bool = False
     max_body_bytes: int = 64 * 1024 * 1024
+    content_sync_server_root: Path | None = None
+    bundle_check_apk_path: Path | None = None
 
     def __post_init__(self) -> None:
         if self.client_profile != "official":
@@ -72,6 +74,22 @@ class NodeConfig:
         )
         if self.overlay_dir_name in {"", ".", ".."} or "/" in self.overlay_dir_name or "\\" in self.overlay_dir_name:
             raise NodeConfigError("invalid overlay directory name")
+        if self.content_sync_server_root is not None:
+            root = self.content_sync_server_root
+            if not root.is_absolute():
+                raise NodeConfigError("CONTENT_SYNC_SERVER_ROOT must be an absolute path")
+            resolved_root = root.resolve()
+            if not resolved_root.is_dir():
+                raise NodeConfigError("CONTENT_SYNC_SERVER_ROOT must be an existing directory")
+            for required in ("package.json", "src/content/sync/engine.ts"):
+                if not (resolved_root / required).is_file():
+                    raise NodeConfigError(f"CONTENT_SYNC_SERVER_ROOT is missing {required}")
+            object.__setattr__(self, "content_sync_server_root", resolved_root)
+        if self.bundle_check_apk_path is not None:
+            apk_path = self.bundle_check_apk_path
+            if not apk_path.is_absolute():
+                raise NodeConfigError("BUNDLE_CHECK_APK_PATH must be an absolute path")
+            object.__setattr__(self, "bundle_check_apk_path", apk_path)
 
     @property
     def cn_dir(self) -> Path:
@@ -114,6 +132,15 @@ def load_config(env: Mapping[str, str] | None = None) -> NodeConfig:
     verify_raw = source.get("DLC_NODE_VERIFY_EDGE", "0").strip().lower()
     verify_edge = verify_raw in {"1", "true", "yes"}
 
+    content_sync_raw = source.get("CONTENT_SYNC_SERVER_ROOT", "").strip()
+    content_sync_root = Path(content_sync_raw).expanduser() if content_sync_raw else None
+    if content_sync_root is not None and not content_sync_root.is_absolute():
+        raise NodeConfigError("CONTENT_SYNC_SERVER_ROOT must be an absolute path")
+    bundle_apk_raw = source.get("BUNDLE_CHECK_APK_PATH", "").strip()
+    bundle_apk_path = Path(bundle_apk_raw).expanduser() if bundle_apk_raw else None
+    if bundle_apk_path is not None and not bundle_apk_path.is_absolute():
+        raise NodeConfigError("BUNDLE_CHECK_APK_PATH must be an absolute path")
+
     return NodeConfig(
         data_root=data_root,
         listen_host=source.get("DLC_NODE_LISTEN_HOST", "127.0.0.1").strip() or "127.0.0.1",
@@ -124,4 +151,6 @@ def load_config(env: Mapping[str, str] | None = None) -> NodeConfig:
         cdn_public_base_url=source.get("CDN_PUBLIC_BASE_URL", "").strip().rstrip("/"),
         clients_download_prefix=source.get("CLIENTS_DOWNLOAD_PREFIX", "/clients"),
         verify_edge_on_publish=verify_edge,
+        content_sync_server_root=content_sync_root,
+        bundle_check_apk_path=bundle_apk_path,
     )

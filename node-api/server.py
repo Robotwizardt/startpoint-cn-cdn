@@ -12,7 +12,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .config import CONTRACT_VERSION, NodeConfig, load_config, parse_semver
-from .engine_bridge import engine_available, run_validation
+from .engine_bridge import content_sync_available, engine_available, run_validation
+from .release_compiler import compile_release
 from .storage import EdgeVerifier, NodeStorage, StorageError
 
 MANIFEST_ROUTE_RE = re.compile(r"^/internal/v1/releases/([0-9]+\.[0-9]+\.[0-9]+)/manifest$")
@@ -68,6 +69,7 @@ class NodeApiApp:
                 "busy": self.is_busy(),
                 "diskFreeBytes": self.storage.disk_free_bytes(),
                 "engineAvailable": engine_available(),
+                "contentSyncAvailable": content_sync_available(self.config),
             }
         if path == "/internal/v1/state":
             patches = self.storage.list_patches()
@@ -114,12 +116,18 @@ class NodeApiApp:
                 target = str(target)
             return 200, run_validation(self.config, self.storage, target_version=target)
 
-        if path in {"/internal/v1/releases/build", "/internal/v1/releases/rollback"}:
+        if path in {
+            "/internal/v1/releases/build",
+            "/internal/v1/releases/compile",
+            "/internal/v1/releases/rollback",
+        }:
             if not self._set_busy(True):
                 return 409, {"error": "another release operation is in progress", "code": "BUSY"}
             try:
                 if path.endswith("/build"):
                     return 200, self.storage.build_release(body)
+                if path.endswith("/compile"):
+                    return 200, compile_release(self.config, self.storage, body)
                 return 200, self.storage.rollback_forward(body)
             finally:
                 self._set_busy(False)

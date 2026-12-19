@@ -275,6 +275,289 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(code, 400)
         self.assertEqual(err["code"], "CLIENT_PROFILE_LOCKED")
 
+    def _fake_checkout(self) -> Path:
+        checkout = self.root / "fake-startpoint-cn"
+        (checkout / "src" / "content" / "sync").mkdir(parents=True)
+        (checkout / "node_modules" / "ts-node").mkdir(parents=True)
+        (checkout / "package.json").write_text("{}", encoding="utf-8")
+        (checkout / "tsconfig.json").write_text("{}", encoding="utf-8")
+        (checkout / "src" / "content" / "sync" / "engine.ts").write_text("", encoding="utf-8")
+        (checkout / "node_modules" / "ts-node" / "package.json").write_text("{}", encoding="utf-8")
+        return checkout
+
+    def _write_fake_sync_output(self, store_dir: Path, state_dir: Path, version: str, *, corrupt: bool = False):
+        table_obj = {"hp": 100, "name": "test"}
+        cat_obj = {"targetVersion": version}
+        sum_obj = {"assetVersion": version}
+        digests = {
+            "table": canonical_json.sha256_object(table_obj),
+            "catalog": canonical_json.sha256_object(cat_obj),
+            "summary": canonical_json.sha256_object(sum_obj),
+        }
+        objects_dir = store_dir / "objects"
+        objects_dir.mkdir(parents=True, exist_ok=True)
+        for name, value in (("table", table_obj), ("catalog", cat_obj), ("summary", sum_obj)):
+            digest = digests[name]
+            raw = canonical_json.canonical_json_bytes(value)
+            if corrupt and name == "table":
+                raw = canonical_json.canonical_json_bytes({"hp": 999, "name": "tampered"})
+            (objects_dir / f"{digest.split(':', 1)[1]}.json").write_bytes(raw)
+        manifest_no_digest = {
+            "schemaVersion": 1,
+            "assetVersion": version,
+            "runtimeSchemaVersion": 1,
+            "generatorVersion": 3,
+            "gameCalendarUtcOffsetMinutes": 480,
+            "tables": {
+                "unit.json": {
+                    "object": digests["table"],
+                    "scope": "cdn",
+                    "converterId": "unit",
+                    "converterVersion": 1,
+                    "sources": ["character/character.orderedmap"],
+                }
+            },
+            "catalog": {"object": digests["catalog"]},
+            "summary": {"object": digests["summary"]},
+        }
+        manifest = {
+            **manifest_no_digest,
+            "releaseDigest": canonical_json.compute_release_digest(manifest_no_digest),
+        }
+        hexdigest = manifest["releaseDigest"].split(":", 1)[1]
+        release_rel = f"releases/{version}-{hexdigest}/manifest.json"
+        manifest_path = store_dir / release_rel
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_bytes(canonical_json.canonical_json_bytes(manifest))
+        pointer = {"schemaVersion": 1, "assetVersion": version, "release": release_rel}
+        (state_dir / "current.json").write_bytes(canonical_json.canonical_json_bytes(pointer))
+        return manifest, digests
+
+    def _build_patch(self, version: str) -> None:
+        raw_zip = f"PK\x03\x04dummy-patch-{version}".encode("latin-1")
+        code, payload = self._req(
+            "POST",
+            "/internal/v1/releases/build",
+            token=self.token,
+            body={
+                "targetVersion": version,
+                "clientProfile": "official",
+                "archives": [
+                    {
+                        "relativePath": f"archive-common-diff/common-1.4.54-{version}.zip",
+                        "layer": "common",
+                        "order": 1,
+                        "contentBase64": _b64(raw_zip),
+                        "sha256": _sha256(raw_zip),
+                    }
+                ],
+            },
+        )
+        self.assertEqual(code, 200, payload)
+        self.assertFalse(payload["hasReleaseBundle"])
+
+    def test_validate_reports_content_sync_and_wfx_advisory(self) -> None:
+        code, payload = self._req(
+            "POST",
+            "/internal/v1/validate",
+            token=self.token,
+            body={"clientProfile": "official"},
+        )
+        self.assertEqual(code, 200)
+        checks = {item["name"]: item for item in payload["checks"]}
+        self.assertIn("content-sync", checks)
+        self.assertFalse(checks["content-sync"]["ok"])
+        self.assertIn("wfx-gate", checks)
+        self.assertTrue(payload["advisories"])
+        self.assertEqual(payload["advisories"][0]["name"], "official-provides-evidence")
+        self.assertFalse(payload["advisories"][0]["ok"])
+        self.assertFalse(payload["ok"])
+
+    def test_compile_release_http_with_fake_sync_runner(self) -> None:
+        release_compiler = importlib.import_module("node-api.release_compiler")
+        checkout = self._fake_checkout()
+        config = config_mod.NodeConfig(
+            data_root=self.root,
+            listen_host="127.0.0.1",
+            listen_port=0,
+            token=self.token,
+            clients_download_prefix="/downloads",
+            content_sync_server_root=checkout,
+        )
+        httpd = server_mod.create_server(
+            config,
+            edge_verifier=lambda ver, _manifest: (self.edge_calls.append(ver) or True, "verified"),
+        )
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        original_runner = release_compiler.run_content_sync_subprocess
+        calls = []
+
+        def fake_runner(*, config, store_dir, state_dir, target_version, mode, result_path):
+            calls.append({"version": target_version, "mode": mode, "store": store_dir, "state": state_dir})
+            manifest, _ = self._write_fake_sync_output(store_dir, state_dir, target_version)
+            return {
+                "status": "synchronized",
+                "action": "synchronize",
+                "targetVersion": target_version,
+                "currentVersion": target_version,
+                "reason": "test sync",
+                "releaseDigest": manifest["releaseDigest"],
+            }
+
+        release_compiler.run_content_sync_subprocess = fake_runner
+
+        def req(method: str, path: str, *, body=None):
+            url = f"http://127.0.0.1:{port}{path}"
+            headers = {"Authorization": f"Bearer {self.token}"}
+            data = None
+            if body is not None:
+                data = json.dumps(body).encode("utf-8")
+                headers["Content-Type"] = "application/json"
+            request = urllib.request.Request(url, data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(request, timeout=10) as resp:
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                return exc.code, json.loads(exc.read().decode("utf-8"))
+
+        try:
+            code, health = req("GET", "/internal/v1/health")
+            self.assertEqual(code, 200)
+            self.assertTrue(health["contentSyncAvailable"])
+
+            self._build_patch("1.4.55")
+            code, compiled = req(
+                "POST",
+                "/internal/v1/releases/compile",
+                body={"targetVersion": "1.4.55", "clientProfile": "official"},
+            )
+            self.assertEqual(code, 200, compiled)
+            self.assertEqual(compiled["targetVersion"], "1.4.55")
+            self.assertEqual(compiled["objectCount"], 3)
+            self.assertTrue(compiled["hasReleaseBundle"])
+            self.assertTrue(compiled["edgeVerified"])
+            self.assertEqual(compiled["syncStatus"], "synchronized")
+            self.assertEqual(calls[0]["version"], "1.4.55")
+            self.assertEqual(calls[0]["mode"], "normal")
+            self.assertNotEqual(calls[0]["store"], self.root)
+            self.assertIn("1.4.55", self.edge_calls)
+
+            code, bundle = req("GET", "/internal/v1/releases/1.4.55/bundle")
+            self.assertEqual(code, 200)
+            self.assertEqual(len(bundle["objects"]), 3)
+            self.assertEqual(bundle["manifest"]["assetVersion"], "1.4.55")
+
+            code, err = req(
+                "POST",
+                "/internal/v1/releases/compile",
+                body={"targetVersion": "1.4.55"},
+            )
+            self.assertEqual(code, 409)
+            self.assertEqual(err["code"], "RELEASE_BUNDLE_EXISTS")
+
+            code, err = req(
+                "POST",
+                "/internal/v1/releases/compile",
+                body={"targetVersion": "1.4.56"},
+            )
+            self.assertEqual(code, 409)
+            self.assertEqual(err["code"], "PATCH_NOT_BUILT")
+
+            self._build_patch("1.4.56")
+
+            def corrupt_runner(*, config, store_dir, state_dir, target_version, mode, result_path):
+                manifest, _ = self._write_fake_sync_output(store_dir, state_dir, target_version, corrupt=True)
+                return {
+                    "status": "synchronized",
+                    "targetVersion": target_version,
+                    "releaseDigest": manifest["releaseDigest"],
+                    "reason": "tampered",
+                }
+
+            release_compiler.run_content_sync_subprocess = corrupt_runner
+            code, err = req(
+                "POST",
+                "/internal/v1/releases/compile",
+                body={"targetVersion": "1.4.56"},
+            )
+            self.assertEqual(code, 409)
+            self.assertEqual(err["code"], "DIGEST_MISMATCH")
+            self.assertFalse((self.root / "releases" / "1.4.56" / "bundle.json").exists())
+
+            def failing_runner(*, config, store_dir, state_dir, target_version, mode, result_path):
+                return {
+                    "status": "blocked",
+                    "targetVersion": target_version,
+                    "reason": "validation failed",
+                }
+
+            release_compiler.run_content_sync_subprocess = failing_runner
+            code, err = req(
+                "POST",
+                "/internal/v1/releases/compile",
+                body={"targetVersion": "1.4.56"},
+            )
+            self.assertEqual(code, 500)
+            self.assertEqual(err["code"], "CONTENT_SYNC_FAILED")
+        finally:
+            release_compiler.run_content_sync_subprocess = original_runner
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=5)
+
+    def test_compile_requires_content_sync_root(self) -> None:
+        self._build_patch("1.4.55")
+        code, err = self._req(
+            "POST",
+            "/internal/v1/releases/compile",
+            token=self.token,
+            body={"targetVersion": "1.4.55"},
+        )
+        self.assertEqual(code, 503)
+        self.assertEqual(err["code"], "CONTENT_SYNC_NOT_CONFIGURED")
+
+    def test_compile_rejects_non_official_profile(self) -> None:
+        code, err = self._req(
+            "POST",
+            "/internal/v1/releases/compile",
+            token=self.token,
+            body={"targetVersion": "1.4.55", "clientProfile": "test-v34"},
+        )
+        self.assertEqual(code, 400)
+        self.assertEqual(err["code"], "CLIENT_PROFILE_LOCKED")
+
+    def test_sync_env_isolated_from_host_content_paths(self) -> None:
+        release_compiler = importlib.import_module("node-api.release_compiler")
+        import os
+        saved = dict(os.environ)
+        try:
+            os.environ["CONTENT_DIR"] = "/should/not/leak"
+            os.environ["CONTENT_RUNTIME_DIR"] = "/should/not/leak/runtime"
+            os.environ["CDN_DIR"] = "/should/not/leak/cdn"
+            os.environ["CONTENT_STORE_DIR"] = "/should/not/leak/store"
+            os.environ["CONTENT_STATE_DIR"] = "/should/not/leak/state"
+            os.environ["GAME_CALENDAR_UTC_OFFSET_MINUTES"] = "480"
+            env = release_compiler._build_sync_env(
+                self.config,
+                Path("/tmp/isolated-store"),
+                Path("/tmp/isolated-state"),
+                Path("/tmp/isolated-result.json"),
+                "force",
+            )
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
+        self.assertEqual(env["CDN_DIR"], str(self.root))
+        self.assertEqual(env["CONTENT_STORE_DIR"], "/tmp/isolated-store")
+        self.assertEqual(env["CONTENT_STATE_DIR"], "/tmp/isolated-state")
+        self.assertEqual(env["WF_DLC_SYNC_MODE"], "force")
+        self.assertEqual(env["GAME_CALENDAR_UTC_OFFSET_MINUTES"], "480")
+        self.assertNotIn("CONTENT_DIR", env)
+        self.assertNotIn("CONTENT_RUNTIME_DIR", env)
+        self.assertNotIn(self.token, " ".join(env.values()))
+
 
 if __name__ == "__main__":
     unittest.main()

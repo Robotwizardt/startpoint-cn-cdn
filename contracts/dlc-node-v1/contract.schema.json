@@ -19,11 +19,18 @@
     },
     "errorResponse": {
       "type": "object",
-      "required": ["error", "code"],
+      "required": [
+        "error",
+        "code"
+      ],
       "additionalProperties": false,
       "properties": {
-        "error": { "type": "string" },
-        "code": { "type": "string" }
+        "error": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
       }
     },
     "healthResponse": {
@@ -36,33 +43,82 @@
         "storeReady",
         "clientsReady",
         "latestDiskVersion",
-        "busy"
+        "busy",
+        "contentSyncAvailable"
       ],
       "additionalProperties": false,
       "properties": {
-        "contractVersion": { "const": "dlc-node-v1" },
-        "baseVersion": { "$ref": "#/$defs/semver" },
-        "clientProfile": { "const": "official" },
-        "baselineReady": { "type": "boolean" },
-        "storeReady": { "type": "boolean" },
-        "clientsReady": { "type": "boolean" },
-        "latestDiskVersion": { "$ref": "#/$defs/semver" },
-        "busy": { "type": "boolean" },
-        "diskFreeBytes": { "type": ["integer", "null"], "minimum": 0 },
-        "engineAvailable": { "type": "boolean" }
+        "contractVersion": {
+          "const": "dlc-node-v1"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "clientProfile": {
+          "const": "official"
+        },
+        "baselineReady": {
+          "type": "boolean"
+        },
+        "storeReady": {
+          "type": "boolean"
+        },
+        "clientsReady": {
+          "type": "boolean"
+        },
+        "latestDiskVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "busy": {
+          "type": "boolean"
+        },
+        "diskFreeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "engineAvailable": {
+          "type": "boolean"
+        },
+        "contentSyncAvailable": {
+          "type": "boolean"
+        }
       }
     },
     "patchEdge": {
       "type": "object",
-      "required": ["targetVersion", "compatibleClient", "archiveCount", "manifestSha256"],
+      "required": [
+        "targetVersion",
+        "compatibleClient",
+        "archiveCount",
+        "manifestSha256"
+      ],
       "additionalProperties": false,
       "properties": {
-        "baseVersion": { "type": ["string", "null"] },
-        "targetVersion": { "$ref": "#/$defs/semver" },
-        "compatibleClient": { "type": "string" },
-        "archiveCount": { "type": "integer", "minimum": 0 },
-        "manifestSha256": { "$ref": "#/$defs/sha256" },
-        "hasReleaseBundle": { "type": "boolean" }
+        "baseVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targetVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "compatibleClient": {
+          "type": "string"
+        },
+        "archiveCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "manifestSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "hasReleaseBundle": {
+          "type": "boolean"
+        }
       }
     },
     "stateResponse": {
@@ -81,49 +137,118 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "contractVersion": { "const": "dlc-node-v1" },
-        "baseVersion": { "$ref": "#/$defs/semver" },
-        "clientProfile": { "const": "official" },
-        "baselineReady": { "type": "boolean" },
-        "storeReady": { "type": "boolean" },
-        "latestDiskVersion": { "$ref": "#/$defs/semver" },
+        "contractVersion": {
+          "const": "dlc-node-v1"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "clientProfile": {
+          "const": "official"
+        },
+        "baselineReady": {
+          "type": "boolean"
+        },
+        "storeReady": {
+          "type": "boolean"
+        },
+        "latestDiskVersion": {
+          "$ref": "#/$defs/semver"
+        },
         "patches": {
           "type": "array",
-          "items": { "$ref": "#/$defs/patchEdge" }
+          "items": {
+            "$ref": "#/$defs/patchEdge"
+          }
         },
         "releases": {
           "type": "array",
-          "items": { "$ref": "#/$defs/semver" }
+          "items": {
+            "$ref": "#/$defs/semver"
+          }
         },
-        "clientsCount": { "type": "integer", "minimum": 0 },
-        "busy": { "type": "boolean" },
-        "diskFreeBytes": { "type": ["integer", "null"], "minimum": 0 }
+        "clientsCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "busy": {
+          "type": "boolean"
+        },
+        "diskFreeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
       }
     },
     "clientPackage": {
       "type": "object",
-      "required": ["filename", "platform", "bytes", "sha256", "downloadPath"],
+      "required": [
+        "filename",
+        "platform",
+        "bytes",
+        "sha256",
+        "downloadPath"
+      ],
       "additionalProperties": false,
       "properties": {
-        "filename": { "type": "string" },
-        "platform": { "enum": ["android", "ios"] },
-        "bytes": { "type": "integer", "minimum": 1 },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "downloadPath": { "type": "string" },
-        "version": { "type": ["string", "null"] },
-        "label": { "type": ["string", "null"] },
-        "notes": { "type": ["string", "null"] }
+        "filename": {
+          "type": "string"
+        },
+        "platform": {
+          "enum": [
+            "android",
+            "ios"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "downloadPath": {
+          "type": "string"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "clientsResponse": {
       "type": "object",
-      "required": ["downloadPrefix", "clients"],
+      "required": [
+        "downloadPrefix",
+        "clients"
+      ],
       "additionalProperties": false,
       "properties": {
-        "downloadPrefix": { "type": "string" },
+        "downloadPrefix": {
+          "type": "string"
+        },
         "clients": {
           "type": "array",
-          "items": { "$ref": "#/$defs/clientPackage" }
+          "items": {
+            "$ref": "#/$defs/clientPackage"
+          }
         }
       }
     },
@@ -131,29 +256,82 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "targetVersion": { "$ref": "#/$defs/semver" },
-        "clientProfile": { "const": "official" }
+        "targetVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "clientProfile": {
+          "const": "official"
+        }
       }
     },
     "validateResponse": {
       "type": "object",
-      "required": ["ok", "clientProfile", "baseVersion", "checks"],
+      "required": [
+        "ok",
+        "clientProfile",
+        "baseVersion",
+        "checks"
+      ],
       "additionalProperties": false,
       "properties": {
-        "ok": { "type": "boolean" },
-        "clientProfile": { "const": "official" },
-        "baseVersion": { "$ref": "#/$defs/semver" },
-        "targetVersion": { "type": ["string", "null"] },
+        "ok": {
+          "type": "boolean"
+        },
+        "clientProfile": {
+          "const": "official"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "targetVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "checks": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "ok", "detail"],
+            "required": [
+              "name",
+              "ok",
+              "detail"
+            ],
             "additionalProperties": false,
             "properties": {
-              "name": { "type": "string" },
-              "ok": { "type": "boolean" },
-              "detail": { "type": "string" }
+              "name": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "advisories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "ok",
+              "detail"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
             }
           }
         }
@@ -171,43 +349,131 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "targetVersion": { "$ref": "#/$defs/semver" },
-        "fromVersion": { "$ref": "#/$defs/semver" },
-        "compatibleClient": { "type": "string" },
-        "manifestSha256": { "$ref": "#/$defs/sha256" },
-        "bundleSha256": { "type": ["string", "null"] },
-        "bundleBytes": { "type": ["integer", "null"], "minimum": 1 },
-        "edgeVerified": { "type": "boolean" },
-        "edgeNote": { "type": ["string", "null"] },
-        "hasReleaseBundle": { "type": "boolean" }
+        "targetVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "fromVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "compatibleClient": {
+          "type": "string"
+        },
+        "manifestSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bundleSha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bundleBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "edgeVerified": {
+          "type": "boolean"
+        },
+        "edgeNote": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hasReleaseBundle": {
+          "type": "boolean"
+        },
+        "releaseDigest": {
+          "$ref": "#/$defs/prefixedSha256"
+        },
+        "objectCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "syncStatus": {
+          "type": "string"
+        },
+        "syncReason": {
+          "type": "string"
+        }
       }
     },
     "releaseBundleResponse": {
       "type": "object",
-      "required": ["contractVersion", "targetVersion", "manifest", "objects"],
+      "required": [
+        "contractVersion",
+        "targetVersion",
+        "manifest",
+        "objects"
+      ],
       "additionalProperties": false,
       "properties": {
-        "contractVersion": { "const": "dlc-node-v1" },
-        "targetVersion": { "$ref": "#/$defs/semver" },
-        "manifest": { "type": "object" },
+        "contractVersion": {
+          "const": "dlc-node-v1"
+        },
+        "targetVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "manifest": {
+          "type": "object"
+        },
         "objects": {
           "type": "object",
           "additionalProperties": true
         },
         "omittedObjects": {
           "type": "array",
-          "items": { "$ref": "#/$defs/prefixedSha256" }
+          "items": {
+            "$ref": "#/$defs/prefixedSha256"
+          }
         }
       }
     },
     "rollbackRequest": {
       "type": "object",
-      "required": ["sourceVersion", "targetVersion"],
+      "required": [
+        "sourceVersion",
+        "targetVersion"
+      ],
       "additionalProperties": false,
       "properties": {
-        "sourceVersion": { "$ref": "#/$defs/semver" },
-        "targetVersion": { "$ref": "#/$defs/semver" },
-        "note": { "type": "string", "maxLength": 200 }
+        "sourceVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "targetVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "compileRequest": {
+      "type": "object",
+      "required": [
+        "targetVersion"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "targetVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "clientProfile": {
+          "const": "official"
+        },
+        "compatibleClient": {
+          "const": "CN 1.8.1"
+        },
+        "mode": {
+          "enum": [
+            "normal",
+            "force"
+          ]
+        }
       }
     }
   }
