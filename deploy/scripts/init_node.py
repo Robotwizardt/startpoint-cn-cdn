@@ -10,6 +10,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WRITABLE_SUBDIRS = ("store", "patches", "overlay", "releases", "clients")
+WORK_SUBDIRS = ("work/studio-drafts", "work/studio-deliveries")
 
 
 def init_node(data_root: Path, *, materialize: bool = False) -> int:
@@ -24,6 +25,8 @@ def init_node(data_root: Path, *, materialize: bool = False) -> int:
 
     for name in WRITABLE_SUBDIRS:
         (data_root / name).mkdir(parents=True, exist_ok=True)
+    for name in WORK_SUBDIRS:
+        (data_root / name).mkdir(parents=True, exist_ok=True)
 
     clients_manifest = data_root / "clients" / "clients-manifest.json"
     if not clients_manifest.exists():
@@ -32,7 +35,7 @@ def init_node(data_root: Path, *, materialize: bool = False) -> int:
             encoding="utf-8",
         )
 
-    print(f"Initialized writable directories under {data_root}: {', '.join(WRITABLE_SUBDIRS)}")
+    print(f"Initialized writable directories under {data_root}: {', '.join(WRITABLE_SUBDIRS + WORK_SUBDIRS)}")
 
     if materialize:
         script = REPO_ROOT / "engine" / "wf_store_materialize.py"

@@ -11,6 +11,23 @@
 }
 
 cdn.example.invalid {
+    # Mod studio editor: token-login gateway (no HTTP Basic Auth).
+    handle / {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /index.html {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /assets/* {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /api/* {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+    handle /_studio-auth/* {
+        reverse_proxy {$STUDIO_UPSTREAM:127.0.0.1:8792}
+    }
+
     # DLC node control API: main server uses DLC_NODE_URL=https://<cdn-domain>/dlc-node.
     # The public prefix is stripped before forwarding to node-api (Bearer token enforced there).
     handle_path {$DLC_NODE_PUBLIC_PREFIX:/dlc-node}/* {

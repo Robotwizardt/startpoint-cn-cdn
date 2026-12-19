@@ -16,12 +16,14 @@ services:
     restart: unless-stopped
     depends_on:
       - node-api
+      - studio
     environment:
       CDN_SITE_ADDRESS: ${CDN_SITE_ADDRESS:-:80}
       DLC_NODE_PUBLIC_PREFIX: ${DLC_NODE_PUBLIC_PREFIX:-/dlc-node}
       CLIENTS_DOWNLOAD_PREFIX: ${CLIENTS_DOWNLOAD_PREFIX:-/clients}
-      # Inside Compose, edge reaches node-api by service name.
+      # Inside Compose, edge reaches node-api / studio by service name.
       DLC_NODE_UPSTREAM: node-api:8790
+      STUDIO_UPSTREAM: studio:8792
     ports:
       - "${EDGE_BIND_ADDRESS:-127.0.0.1}:${EDGE_HTTP_PORT:-8080}:80"
     volumes:
@@ -56,6 +58,32 @@ services:
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/overlay:/data/overlay
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/releases:/data/releases
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/clients:/data/clients
+      - ${CONTENT_SYNC_HOST_DIR:-./.empty}:/server:ro
+
+  studio:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.node-api
+    image: startpoint-cn-cdn-node-api:local
+    restart: unless-stopped
+    init: true
+    working_dir: /app
+    env_file:
+      - .env
+    environment:
+      WF_CDN_DATA_ROOT: /data
+      STUDIO_LISTEN_HOST: 0.0.0.0
+      STUDIO_LISTEN_PORT: "8792"
+      STUDIO_BACKEND_HOST: 127.0.0.1
+      STUDIO_BACKEND_PORT: "8793"
+      WF_STUDIO_DRAFTS: /app/engine/work/studio-drafts
+    entrypoint: ["python3", "deploy/scripts/run_studio.py"]
+    ports:
+      - "127.0.0.1:${STUDIO_HOST_PORT:-8792}:8792"
+    volumes:
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/cn:/data/cn:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/store:/data/store:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/work:/app/engine/work
       - ${CONTENT_SYNC_HOST_DIR:-./.empty}:/server:ro
 
 volumes:
