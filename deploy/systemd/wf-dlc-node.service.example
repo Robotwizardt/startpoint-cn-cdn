@@ -1,3 +1,6 @@
+# Host/systemd example. Fill deploy/.env (WF_CDN_DATA_ROOT, DLC_NODE_TOKEN, ...).
+# Expose the API through the existing edge Caddy at /dlc-node/* (see edge/Caddyfile.v26.example);
+# node-api itself should stay on loopback/private interfaces.
 [Unit]
 Description=World Flipper DLC Node Control API
 After=network-online.target

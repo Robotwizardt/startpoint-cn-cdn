@@ -1,35 +1,63 @@
-# Compose definition for startpoint-cn-cdn (edge static CDN + internal DLC node-api).
+# Compose definition for startpoint-cn-cdn (edge static CDN + DLC node-api).
 # Official game assets and APK/IPA packages live under ${WF_CDN_DATA_ROOT} outside Git.
+#
+# Quick start (from deploy/):
+#   cp .env.example .env   # set WF_CDN_DATA_ROOT, DLC_NODE_TOKEN, CDN_SITE_ADDRESS, ...
+#   docker compose up -d --build
+#
+# Public paths exposed by edge:
+#   /dlc-node/*  -> node-api (Bearer token required, prefix stripped by Caddy)
+#   /patch/cn/*  -> overlay/ first, fallback to read-only cn/
+#   /clients/*   -> only .apk / .ipa files (metadata returns 404)
 
 services:
   edge:
     image: caddy:2-alpine
     restart: unless-stopped
+    depends_on:
+      - node-api
+    environment:
+      CDN_SITE_ADDRESS: ${CDN_SITE_ADDRESS:-:80}
+      DLC_NODE_PUBLIC_PREFIX: ${DLC_NODE_PUBLIC_PREFIX:-/dlc-node}
+      CLIENTS_DOWNLOAD_PREFIX: ${CLIENTS_DOWNLOAD_PREFIX:-/clients}
+      # Inside Compose, edge reaches node-api by service name.
+      DLC_NODE_UPSTREAM: node-api:8790
     ports:
-      - "127.0.0.1:18080:80"
+      - "${EDGE_BIND_ADDRESS:-127.0.0.1}:${EDGE_HTTP_PORT:-8080}:80"
     volumes:
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/cn:/srv/wf-cdn/cn:ro
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/overlay:/srv/wf-cdn/overlay:ro
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/clients:/srv/wf-cdn/clients:ro
-      - ../edge/Caddyfile.v211.example:/etc/caddy/Caddyfile:ro
+      - ../edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
   node-api:
-    image: python:3.12-slim
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.node-api
+    image: startpoint-cn-cdn-node-api:local
     restart: unless-stopped
+    init: true
     working_dir: /app
-    command: ["python3", "deploy/scripts/run_node_api.py"]
     env_file:
       - .env
     environment:
       WF_CDN_DATA_ROOT: /data
       DLC_NODE_LISTEN_HOST: 0.0.0.0
+      # Compose wires the optional mounted checkout at /server instead of a host path.
+      CONTENT_SYNC_SERVER_ROOT: ""
     ports:
-      - "127.0.0.1:8790:8790"
+      - "127.0.0.1:${DLC_NODE_HOST_PORT:-8790}:8790"
     volumes:
-      - ..:/app:ro
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/cn:/data/cn:ro
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/store:/data/store
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/patches:/data/patches
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/overlay:/data/overlay
       - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/releases:/data/releases
-      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/clients:/data/clients:ro
+      - ${WF_CDN_DATA_ROOT:?set WF_CDN_DATA_ROOT}/clients:/data/clients
+      - ${CONTENT_SYNC_HOST_DIR:-./.empty}:/server:ro
+
+volumes:
+  caddy_data:
+  caddy_config:
