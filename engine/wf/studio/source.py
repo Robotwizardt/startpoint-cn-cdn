@@ -205,7 +205,8 @@ def release_dirs(root: Path) -> list[Path]:
 
 def build_source(*, tip: int | str | None = None, extra_zips=(), extra_lists=(), chain_manifest=None,
                  search_dirs=None, use_default_chain: bool = True, manifest=None, store=None,
-                 base_version=None, manifests=None, view_name=None) -> StudioSource:
+                 base_version=None, manifests=None, view_name=None,
+                 official_root: Path | str | None = None) -> StudioSource:
     from wf.view.config import view_options
     selected, options = view_options(view_name)
     if manifest is not None and chain_manifest is not None and Path(manifest) != Path(chain_manifest):
@@ -236,6 +237,6 @@ def build_source(*, tip: int | str | None = None, extra_zips=(), extra_lists=(),
         legacy_tip = int(str(tip).removeprefix("1.4.")) if tip is not None else newest_tip()
         view = HistoricalView(tip=legacy_tip, store=store, extra_zips=extras)
         chain = None
-    source = StudioSource(view)
+    source = StudioSource(view, official_root=Path(official_root) if official_root is not None else None)
     source.chain = chain
     return source

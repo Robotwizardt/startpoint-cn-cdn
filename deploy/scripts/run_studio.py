@@ -54,7 +54,8 @@ def _resolve_store(data_root: Path) -> Path:
 
 
 def _build_backend_command(
-    *, store: Path, static_root: Path, base_version: str, origins: list[str]
+    *, store: Path, static_root: Path, base_version: str, origins: list[str],
+    official_root: Path | None = None,
 ) -> list[str]:
     if not static_root.is_dir() or not (static_root / "index.html").is_file():
         raise RuntimeError(
@@ -92,6 +93,8 @@ def _build_backend_command(
         ):
             server_dir = candidate.resolve()
             break
+    if official_root is not None:
+        cmd.extend(["--official-root", str(official_root)])
     if server_dir is not None:
         cmd.extend(["--server-dir", str(server_dir)])
         manifest = server_dir / "assets" / "asset-patch" / "manifest.json"
@@ -131,6 +134,15 @@ def main() -> int:
     store = _resolve_store(data_root)
     static_root = Path(env.get("STUDIO_STATIC_DIR", str(ROOT / "engine" / "studio" / "dist"))).resolve()
     base_version = env.get("STUDIO_BASE_VERSION", "1.4.54").strip() or "1.4.54"
+    official_root_raw = env.get("STUDIO_OFFICIAL_ROOT", "").strip()
+    official_root: Path | None = None
+    if official_root_raw:
+        official_root = Path(official_root_raw).resolve()
+        if not official_root.is_dir():
+            print(f"ERROR: STUDIO_OFFICIAL_ROOT does not exist: {official_root}", file=sys.stderr, flush=True)
+            return 2
+    elif (data_root / "cn").is_dir():
+        official_root = (data_root / "cn").resolve()
 
     admin_token = (env.get("STUDIO_ADMIN_TOKEN") or env.get("ADMIN_API_TOKEN") or "").strip()
     try:
@@ -167,7 +179,8 @@ def main() -> int:
 
     try:
         backend_cmd = _build_backend_command(
-            store=store, static_root=static_root, base_version=base_version, origins=origins
+            store=store, static_root=static_root, base_version=base_version, origins=origins,
+            official_root=official_root,
         )
     except RuntimeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr, flush=True)
@@ -177,7 +190,10 @@ def main() -> int:
     child_env["PYTHONPATH"] = str(ENGINE) + (
         os.pathsep + child_env["PYTHONPATH"] if child_env.get("PYTHONPATH") else ""
     )
-    _log(f"starting studio backend on 127.0.0.1:{backend_port} store={store} version={base_version}")
+    _log(
+        f"starting studio backend on 127.0.0.1:{backend_port} store={store} version={base_version} "
+        f"official_root={official_root or '(profile default)'}"
+    )
     backend = subprocess.Popen(backend_cmd, cwd=str(ENGINE), env=child_env, stdin=subprocess.DEVNULL)
     if not _wait_backend("127.0.0.1", backend_port, backend, timeout=180):
         if backend.poll() is None:

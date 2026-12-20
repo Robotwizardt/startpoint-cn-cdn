@@ -35,6 +35,8 @@ def main(argv=None) -> int:
     parser.add_argument("--no-chain", action="store_true", help="不按清单自动叠加，只用 active 与 --extra-zip")
     parser.add_argument("--static", type=Path, default=DEFAULT_STATIC, help="前端构建目录")
     parser.add_argument("--server-dir", type=Path, help="文本编辑所需的只读服务端镜像根目录")
+    parser.add_argument("--official-root", type=Path, metavar="DIR",
+                        help="官方基线 cn 目录（只读）；默认 profile 的 kulo/.cdn/cn")
     parser.add_argument("--provides", type=Path, metavar="JSON",
                         help="生成交付时默认使用的客户端能力清单（wf apk provides 的输出）")
     parser.add_argument("--screenshots-dir", action="append", type=Path, default=[], metavar="DIR",
@@ -44,6 +46,8 @@ def main(argv=None) -> int:
     parser.add_argument("--allow-origin", action="append", default=[], metavar="URL",
                         help="额外允许写入的 Origin（例如 Vite 开发服务器 http://127.0.0.1:5173），可重复")
     args = parser.parse_args(argv)
+    if args.official_root is not None and not args.official_root.is_dir():
+        parser.error(f"--official-root 目录不存在：{args.official_root}")
 
     from .config import server_directory
     from .doctor import run_doctor, summary
@@ -60,7 +64,8 @@ def main(argv=None) -> int:
     source = build_source(tip=args.tip, extra_zips=args.extra_zip, extra_lists=args.extra_zips_file,
                           chain_manifest=args.chain_manifest, search_dirs=args.zip_dir,
                           use_default_chain=not args.no_chain, manifest=args.manifest, store=args.store,
-                          base_version=args.base_version, manifests=args.manifest_extra, view_name=args.view_name)
+                          base_version=args.base_version, manifests=args.manifest_extra, view_name=args.view_name,
+                          official_root=args.official_root)
     if args.provides is not None and not args.provides.is_file():
         parser.error(f"--provides 文件不存在：{args.provides}")
     from .device_result import configured_screenshot_dirs
